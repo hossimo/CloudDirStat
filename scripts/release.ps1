@@ -53,14 +53,15 @@ if ($tag -notmatch '^v\d+\.\d+\.\d+$') { Stop-Release "$tag isn't vX.Y.Z" }
 if ($last -and [version]$tag.Substring(1) -le $current) { Stop-Release "$tag isn't newer than $last" }
 if (git tag -l $tag) { Stop-Release "tag $tag already exists" }
 $range = if ($last) { "$last..HEAD" } else { 'HEAD' }
-$count = [int](git rev-list --count $range)
+$count = [int](git rev-list --count --first-parent $range)
 if ($count -eq 0) { Stop-Release "nothing new since $last" }
 
 $ci = gh run list --workflow ci.yml --commit $sha --json status,conclusion --jq '.[0] | select(.) | "\(.status) \(.conclusion)"'
-switch -Wildcard ($ci) {
-    'completed success' { }
+# break: a PowerShell switch otherwise runs every matching case, not just the first.
+switch -Wildcard ("$ci") {
+    'completed success' { break }
     'completed *' { Stop-Release "CI failed on $short; fix main first" }
-    '' { Write-Host "warning: no CI run found for $short" -ForegroundColor Yellow }
+    '' { Write-Host "warning: no CI run found for $short" -ForegroundColor Yellow; break }
     default { Write-Host "warning: CI is still running on $short" -ForegroundColor Yellow }
 }
 
@@ -68,7 +69,7 @@ Write-Host 'Running the tests...'
 cargo fmt --all --check
 cargo test --workspace --all-features --locked --quiet
 
-Write-Host "`nRelease $tag (last: $(if ($last) { $last } else { 'none' })), main at $short, $count commits:"
+Write-Host "`nRelease $tag (last: $(if ($last) { $last } else { 'none' })), main at $short, $count changes:"
 git log --oneline --no-decorate --first-parent $range | Select-Object -First 30
 Write-Host ''
 

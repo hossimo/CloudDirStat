@@ -59,7 +59,7 @@ else
   RANGE=HEAD
 fi
 ! git rev-parse -q --verify "refs/tags/$TAG" > /dev/null || die "tag $TAG already exists"
-COUNT=$(git rev-list --count "$RANGE")
+COUNT=$(git rev-list --count --first-parent "$RANGE")
 ((COUNT > 0)) || die "nothing new since $LAST"
 
 CI=$(gh run list --workflow ci.yml --commit "$SHA" --json status,conclusion \
@@ -76,7 +76,7 @@ cargo fmt --all --check
 cargo test --workspace --all-features --locked --quiet
 
 echo
-echo "Release $TAG (last: ${LAST:-none}), main at ${SHA:0:7}, $COUNT commits:"
+echo "Release $TAG (last: ${LAST:-none}), main at ${SHA:0:7}, $COUNT changes:"
 git log --oneline --no-decorate --first-parent "$RANGE" | head -n 30
 echo
 

@@ -39,6 +39,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$TAG isn't a vX.Y.Z tag, so it isn't submitted"; exit 1
+          fi
           base="https://github.com/$GH_REPO/releases/download/$TAG"
           for arch in x64 arm64; do
             name="CloudDirStat-$TAG-windows-$arch-setup.exe"

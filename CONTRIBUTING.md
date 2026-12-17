@@ -89,14 +89,25 @@ Versions come from git tags: after `git tag v0.2.0`, builds report `0.2.0`, and 
 
 ## Making a release
 
-Push a new `vX.Y.Z` tag:
+From an up-to-date `main`, run the release script with the kind of release: `patch` for fixes (1.2.4 → 1.2.5), `minor` for new features (→ 1.3.0), `major` for big or breaking changes (→ 2.0.0), or an exact `vX.Y.Z`:
 
 ```sh
-git tag v0.2.0
+scripts/release.sh patch --wait        # bash (Git Bash on Windows)
+scripts/release.ps1 patch -Wait        # PowerShell
+```
+
+It refuses unless `main` is clean and the same as GitHub's, the new version is newer than the last tag, there are commits since it, and CI passed on that commit. Then it runs `cargo fmt --check` and the tests, shows the commits since the last release, and asks before pushing the tag. With `--wait` (`-Wait`) it watches the build, lists the files attached to the draft, checks both Windows installers are there, and asks whether to publish it (answer no to edit the notes on the Releases page first). `--dry-run` (`-DryRun`) does every check and the tests and changes nothing; `-y` (`-Yes`) skips the questions, and with `--wait` also publishes.
+
+The script needs git, the GitHub CLI (`gh auth login`), and Rust. Without it, push the tag by hand:
+
+```sh
+git tag -a v0.2.0 -m v0.2.0
 git push origin v0.2.0
 ```
 
 The tag runs the **Release** workflow, which:
+
+- checks that the tag is `vX.Y.Z` and on `main` (any other tag is refused), and runs the tests;
 
 - builds all six targets (Windows, macOS, and Linux, each on x64 and ARM64);
 - joins the two Mac builds into a universal `CloudDirStat.app` in a DMG (`scripts/macos_app.sh`, which also runs on any Mac) and a universal command line;

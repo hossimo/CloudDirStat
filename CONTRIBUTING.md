@@ -123,7 +123,7 @@ A tag push never replaces files already attached to a release. To rebuild them, 
 
 Publishing a full release (or turning a pre-release into one) runs the **Winget** workflow, which uses [Komac](https://github.com/russellbanks/Komac) to open a pull request at [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) adding the new version of `Downrighttech.CloudDirStat`. Drafts and pre-releases are skipped. Publish only after the Release workflow has attached the installers; if it hasn't, the Winget run stops with an error, and running it by hand from the Actions tab with the tag retries it. Its **dry run** option builds the manifests without opening a pull request.
 
-It needs a `WINGET_TOKEN` repository secret: a classic GitHub token with the `public_repo` scope, from the account whose winget-pkgs fork the pull requests come from. Winget pins each installer's hash, so never replace a release's files after its winget pull request is open.
+It needs a `WINGET_TOKEN` repository secret: a classic GitHub token with the `public_repo` and `workflow` scopes, from the account whose winget-pkgs fork the pull requests come from. Komac creates a branch in that fork from Microsoft's latest commit, and GitHub refuses it ("does not have the correct permissions to execute `CreateRef`") without `workflow` whenever Microsoft has changed their workflow files since the fork was last synced. A dry run creates no branch, so it passes either way. Winget pins each installer's hash, so never replace a release's files after its winget pull request is open.
 
 ### The Windows installer
 
